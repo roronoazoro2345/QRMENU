@@ -1,0 +1,149 @@
+<div class="waiter-page">
+  <header class="waiter-topbar">
+    <a class="waiter-brand" routerLink="/waiter" aria-label="Saffron Table waiter home">
+      <span class="waiter-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M5 8h14l1 12H4L5 8Z" />
+          <path d="M9 8V6a3 3 0 0 1 6 0v2m-7 4h8" />
+        </svg>
+      </span>
+      <span class="waiter-brand-name">saffron<span>table</span></span>
+      <span class="brand-divider"></span>
+      <span class="brand-section">SERVICE</span>
+    </a>
+    <span class="demo-badge"><span></span> SAMPLE ORDERS</span>
+  </header>
+
+  <main class="waiter-shell">
+    <section class="waiter-heading">
+      <div>
+        <p class="eyebrow">FRONT OF HOUSE</p>
+        <h1>Service overview</h1>
+        <p class="heading-copy">
+          Follow each table’s order and serve dishes as soon as the kitchen is ready.
+        </p>
+      </div>
+      <div class="ready-callout">
+        <span class="ready-callout-icon" aria-hidden="true">✓</span>
+        <span
+          ><strong>{{ readyToServeCount() }}</strong> ready to serve</span
+        >
+      </div>
+    </section>
+
+    <section class="service-summary" aria-label="Order summary">
+      <article>
+        <span class="summary-icon active-icon" aria-hidden="true">▤</span>
+        <div>
+          <p>Orders in service</p>
+          <strong>{{ inServiceCount() }}</strong>
+        </div>
+      </article>
+      <article>
+        <span class="summary-icon ready-icon" aria-hidden="true">✓</span>
+        <div>
+          <p>Ready to serve</p>
+          <strong>{{ readyToServeCount() }}</strong>
+        </div>
+      </article>
+      <article>
+        <span class="summary-icon served-icon" aria-hidden="true">↗</span>
+        <div>
+          <p>Served</p>
+          <strong>{{ servedCount() }}</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="waiter-toolbar" aria-label="Filter orders">
+      <div class="filter-tabs" role="group" aria-label="Filter orders by status">
+        @for (filter of filters; track filter) {
+          <button
+            type="button"
+            [class.selected]="activeFilter() === filter"
+            [attr.aria-pressed]="activeFilter() === filter"
+            (click)="setFilter(filter)"
+          >
+            {{ filter === 'All' ? 'All orders' : filter }}
+            <span>{{ orderCount(filter) }}</span>
+          </button>
+        }
+      </div>
+      <span class="orders-count">{{ visibleOrders().length }} orders shown</span>
+    </section>
+
+    @if (lastServedMessage()) {
+      <p class="served-notice" role="status" aria-live="polite">
+        <span aria-hidden="true">✓</span>{{ lastServedMessage() }}
+      </p>
+    }
+
+    @if (visibleOrders().length > 0) {
+      <section class="order-grid" aria-label="Orders by table">
+        @for (order of visibleOrders(); track order.number) {
+          <article class="order-card" [class.order-card-ready]="order.status === 'Ready'">
+            <header class="order-card-header">
+              <div>
+                <p class="eyebrow">TABLE</p>
+                <h2>{{ order.tableNumber }}</h2>
+              </div>
+              <span class="order-status" [class]="statusClass(order.status)">
+                <span></span>{{ order.status }}
+              </span>
+            </header>
+
+            <div class="order-meta">
+              <span>Order #{{ order.number }}</span>
+              <span>{{ order.guestCount }} guests</span>
+              <span
+                class="elapsed-time"
+                [class.waiting-long]="order.elapsedMinutes >= 15 && order.status !== 'Served'"
+              >
+                {{ order.elapsedMinutes }} min
+              </span>
+            </div>
+
+            <div class="ordered-items">
+              <h3>Customer order</h3>
+              @for (item of order.items; track item.name) {
+                <div class="ordered-item">
+                  <span class="item-quantity">{{ item.quantity }}×</span>
+                  <span>{{ item.name }}</span>
+                </div>
+              }
+            </div>
+
+            @if (order.status === 'Ready') {
+              <button type="button" class="serve-button" (click)="serveOrder(order.number)">
+                <span aria-hidden="true">✓</span> Mark as served
+              </button>
+            } @else if (order.status === 'Served') {
+              <div class="served-label"><span aria-hidden="true">✓</span> Served to guests</div>
+            } @else {
+              <div class="waiting-label">
+                Waiting for kitchen
+                <span>{{ order.status === 'New' ? 'Order received' : 'Being prepared' }}</span>
+              </div>
+            }
+          </article>
+        }
+      </section>
+    } @else {
+      <section class="empty-orders">
+        <span aria-hidden="true">✓</span>
+        @if (activeFilter() === 'All') {
+          <h2>All caught up</h2>
+        } @else {
+          <h2>No {{ activeFilter().toLowerCase() }} orders</h2>
+        }
+        <p>There are no orders in this status right now.</p>
+      </section>
+    }
+
+    <p class="sample-note">
+      <span aria-hidden="true">ⓘ</span>
+      Sample data only. Orders and kitchen status are shared in this browser session; they are not
+      yet connected to a live API.
+    </p>
+  </main>
+</div>

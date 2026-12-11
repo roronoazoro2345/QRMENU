@@ -1,0 +1,239 @@
+<div class="admin-page">
+  <header class="admin-topbar">
+    <a class="admin-brand" routerLink="/admin" aria-label="Saffron Table admin home">
+      <span class="admin-brand-mark" aria-hidden="true">S</span>
+      <span>saffron<span>table</span></span>
+      <span class="brand-divider"></span>
+      <span class="brand-section">ADMIN</span>
+    </a>
+    <div class="demo-indicator">
+      <span></span>
+      Sample floor data
+    </div>
+  </header>
+
+  <main class="admin-shell">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">RESTAURANT OPERATIONS</p>
+        <h1>Table overview</h1>
+        <p class="page-description">See which tables are free and follow the orders in progress.</p>
+      </div>
+      <div class="floor-label">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 20V5h16v15M4 10h16M9 5v5m6-5v5M9 20v-6h6v6" />
+        </svg>
+        <span>MAIN FLOOR</span>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="Table summary">
+      <article class="summary-card">
+        <span class="summary-icon total-icon" aria-hidden="true">▦</span>
+        <div>
+          <p>Total tables</p>
+          <strong>{{ tables().length }}</strong>
+        </div>
+        <span class="summary-caption">on this floor</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon occupied-icon" aria-hidden="true">●</span>
+        <div>
+          <p>Occupied</p>
+          <strong>{{ occupiedCount() }}</strong>
+        </div>
+        <span class="summary-caption">tables in use</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon free-icon" aria-hidden="true">✓</span>
+        <div>
+          <p>Free</p>
+          <strong>{{ freeCount() }}</strong>
+        </div>
+        <span class="summary-caption">ready for guests</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon orders-icon" aria-hidden="true">↗</span>
+        <div>
+          <p>Active orders</p>
+          <strong>{{ activeOrderCount() }}</strong>
+        </div>
+        <span class="summary-caption">not yet served</span>
+      </article>
+    </section>
+
+    <section class="dashboard-toolbar" aria-label="Table filters">
+      <div class="filter-group" role="group" aria-label="Filter tables by status">
+        @for (filter of filters; track filter) {
+          <button
+            type="button"
+            [class.selected]="activeFilter() === filter"
+            [attr.aria-pressed]="activeFilter() === filter"
+            (click)="setFilter(filter)"
+          >
+            {{ filter }}
+            @if (filter === 'Occupied') {
+              <span>{{ occupiedCount() }}</span>
+            } @else if (filter === 'Free') {
+              <span>{{ freeCount() }}</span>
+            }
+          </button>
+        }
+      </div>
+      <span class="table-count">{{ visibleTables().length }} tables shown</span>
+    </section>
+
+    <div class="dashboard-layout">
+      <section class="table-section" aria-label="Restaurant tables">
+        <div class="section-title">
+          <div>
+            <h2>Floor tables</h2>
+            <p>Select a table to review its order.</p>
+          </div>
+          <span class="floor-key">
+            <span class="key-dot occupied-key"></span> Occupied
+            <span class="key-dot free-key"></span> Free
+          </span>
+        </div>
+
+        <div class="table-grid">
+          @for (table of visibleTables(); track table.number) {
+            <button
+              type="button"
+              class="table-card"
+              [class.table-card-selected]="selectedTableNumber() === table.number"
+              [attr.aria-pressed]="selectedTableNumber() === table.number"
+              [attr.aria-label]="
+                'Table ' + table.number + (table.status === 'occupied' ? ', occupied' : ', free')
+              "
+              (click)="selectTable(table.number)"
+            >
+              <div class="table-card-heading">
+                <span class="table-card-number">Table {{ table.number }}</span>
+                <span class="table-status" [class.is-occupied]="table.status === 'occupied'">
+                  <span></span>{{ table.status === 'occupied' ? 'Occupied' : 'Free' }}
+                </span>
+              </div>
+
+              @if (table.status === 'occupied') {
+                <div class="table-order-ref">
+                  <span>Order #{{ table.order.number }}</span>
+                  <span>{{ table.order.elapsedMinutes }} min</span>
+                </div>
+                <div class="table-card-items">
+                  @for (item of table.order.items; track item.name) {
+                    <div>
+                      <span>{{ item.quantity }} × {{ item.name }}</span>
+                      <strong>
+                        {{
+                          item.quantity * item.unitPrice
+                            | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+                        }}
+                      </strong>
+                    </div>
+                  }
+                </div>
+                <div class="table-card-footer">
+                  <span class="order-status" [class]="statusClass(table.order.status)">
+                    {{ table.order.status }}
+                  </span>
+                  <strong>{{
+                    orderTotal(table.order) | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+                  }}</strong>
+                </div>
+              } @else {
+                <div class="free-table-message">
+                  <span aria-hidden="true">✦</span>
+                  <p>Ready for the next guests</p>
+                </div>
+              }
+            </button>
+          } @empty {
+            <p class="no-tables">No tables match this filter.</p>
+          }
+        </div>
+      </section>
+
+      <aside class="order-detail" aria-label="Selected table details">
+        @if (selectedTable(); as table) {
+          <div class="detail-heading">
+            <div>
+              <p class="eyebrow">TABLE DETAILS</p>
+              <h2>Table {{ table.number }}</h2>
+            </div>
+            <span class="table-status" [class.is-occupied]="table.status === 'occupied'">
+              <span></span>{{ table.status === 'occupied' ? 'Occupied' : 'Free' }}
+            </span>
+          </div>
+
+          @if (table.status === 'occupied') {
+            <div class="detail-order-meta">
+              <div>
+                <span>ORDER</span>
+                <strong>#{{ table.order.number }}</strong>
+              </div>
+              <div>
+                <span>GUESTS</span>
+                <strong>{{ table.order.guestCount }}</strong>
+              </div>
+              <div>
+                <span>TIME</span>
+                <strong>{{ table.order.elapsedMinutes }} min</strong>
+              </div>
+            </div>
+
+            <div class="detail-status-row">
+              <span>Kitchen status</span>
+              <span class="order-status" [class]="statusClass(table.order.status)">
+                {{ table.order.status }}
+              </span>
+            </div>
+
+            <div class="detail-items">
+              <h3>
+                Items ordered <span>{{ table.order.items.length }}</span>
+              </h3>
+              @for (item of table.order.items; track item.name) {
+                <div class="detail-item">
+                  <div>
+                    <span class="item-quantity">{{ item.quantity }}×</span>
+                    <span>{{ item.name }}</span>
+                  </div>
+                  <strong>
+                    {{
+                      item.quantity * item.unitPrice | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+                    }}
+                  </strong>
+                </div>
+              }
+            </div>
+
+            <div class="detail-total">
+              <span>Order subtotal</span>
+              <strong>{{
+                orderTotal(table.order) | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+              }}</strong>
+            </div>
+          } @else {
+            <div class="free-detail">
+              <span class="free-detail-icon" aria-hidden="true">✓</span>
+              <h3>This table is available</h3>
+              <p>It is ready to be seated for the next guests.</p>
+            </div>
+          }
+        } @else {
+          <div class="free-detail">
+            <h3>No table selected</h3>
+            <p>Choose a table to view its details.</p>
+          </div>
+        }
+      </aside>
+    </div>
+
+    <p class="sample-note">
+      <span aria-hidden="true">ⓘ</span>
+      This dashboard shows sample data. Table and order updates are not connected to a live system
+      yet.
+    </p>
+  </main>
+</div>

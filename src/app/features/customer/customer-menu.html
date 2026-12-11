@@ -1,0 +1,232 @@
+<div class="customer-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/" aria-label="Saffron Table home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path
+            d="M25.8 5.5C16.3 5.3 8.3 8.1 7 15.1c-.8 4.3 2.3 7 6.1 6.3 7.5-1.3 10.6-8.8 12.7-15.9Z"
+          />
+          <path d="M6.5 27c3.4-7.5 8.7-12.4 15.1-16.4" />
+        </svg>
+      </span>
+      <span class="brand-name">saffron<span>table</span></span>
+    </a>
+
+    <div class="table-badge">
+      <span class="table-dot"></span>
+      <span class="table-label">YOUR TABLE</span>
+      <span class="table-number">08</span>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="category-section" aria-label="Menu categories">
+      <div class="category-list" role="group" aria-label="Filter menu by category">
+        @for (category of categories; track category.id) {
+          <button
+            type="button"
+            class="category-chip"
+            [attr.aria-pressed]="activeCategory() === category.label"
+            (click)="selectCategory(category.label)"
+          >
+            {{ category.label }} <span class="category-count">{{ category.count }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="menu-column" aria-label="Menu items">
+      @if (activeCategory(); as category) {
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CATEGORY</p>
+            <h2>{{ category }}</h2>
+          </div>
+          <div class="section-actions">
+            <span class="results-count">{{ visibleItems().length }} dishes</span>
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.8" />
+                <path d="m16 16 4.5 4.5" />
+              </svg>
+              <input
+                #searchInput
+                type="search"
+                aria-label="Search in this category"
+                placeholder="Search dishes..."
+                [value]="searchQuery()"
+                (input)="searchQuery.set(searchInput.value)"
+              />
+            </label>
+          </div>
+        </div>
+
+        @if (visibleItems().length > 0) {
+          <div class="menu-grid">
+            @for (item of visibleItems(); track item.id) {
+              <article class="menu-card">
+                <div class="dish-image">
+                  <img [src]="item.image" [alt]="item.name" loading="lazy" decoding="async" />
+                </div>
+                <div class="dish-content">
+                  <div class="dish-heading">
+                    <h3>{{ item.name }}</h3>
+                    <span class="dish-category">{{ item.category }}</span>
+                  </div>
+                  <p class="dish-description">{{ item.description }}</p>
+                  <div class="dish-footer">
+                    <span class="dish-price">{{
+                      item.price | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+                    }}</span>
+                    @if (quantityFor(item.id) > 0) {
+                      <div class="quantity-control" [attr.aria-label]="item.name + ' quantity'">
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Remove one ' + item.name"
+                          (click)="removeFromCart(item.id)"
+                        >
+                          −
+                        </button>
+                        <span>{{ quantityFor(item.id) }}</span>
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Add one ' + item.name"
+                          (click)="addToCart(item)"
+                        >
+                          +
+                        </button>
+                      </div>
+                    } @else {
+                      <button type="button" class="add-button" (click)="addToCart(item)">
+                        <span aria-hidden="true">+</span> Add
+                      </button>
+                    }
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-search">
+            <span aria-hidden="true">⌕</span>
+            <h3>No dishes found</h3>
+            <p>Try another search in this category.</p>
+            <button type="button" (click)="searchQuery.set('')">Clear search</button>
+          </div>
+        }
+      } @else {
+        <div class="category-prompt">
+          <p class="eyebrow">PICK YOUR CRAVING</p>
+          <h2>Choose a category</h2>
+          <p>Select a category above to see its dishes.</p>
+        </div>
+      }
+    </section>
+
+    <aside class="cart-panel" aria-label="Your order">
+      <div class="cart-heading">
+        <div>
+          <p class="eyebrow">TABLE 08</p>
+          <h2>
+            Your order <span>{{ cartCount() }}</span>
+          </h2>
+        </div>
+        <span class="cart-bag" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 8h14l1 12H4L5 8Z" />
+            <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+          </svg>
+        </span>
+      </div>
+
+      @if (cartItems().length === 0) {
+        <div class="cart-empty">
+          <span class="empty-bowl" aria-hidden="true">⌁</span>
+          <h3>Your cart is waiting</h3>
+          <p>Add a favourite and it’ll show up here.</p>
+        </div>
+      } @else {
+        <div class="cart-lines">
+          @for (line of cartItems(); track line.item.id) {
+            <div class="cart-line">
+              <img [src]="line.item.image" [alt]="line.item.name" loading="lazy" />
+              <div class="cart-line-info">
+                <h3>{{ line.item.name }}</h3>
+                <span
+                  >{{ line.item.price | currency: 'INR' : 'symbol-narrow' : '1.0-0' }} each</span
+                >
+                <div class="cart-quantity">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Remove one ' + line.item.name"
+                    (click)="removeFromCart(line.item.id)"
+                  >
+                    −
+                  </button>
+                  <span>{{ line.quantity }}</span>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Add one ' + line.item.name"
+                    (click)="addToCart(line.item)"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <span class="line-total">
+                {{ line.item.price * line.quantity | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
+              </span>
+            </div>
+          }
+        </div>
+        <div class="cart-summary">
+          <div class="subtotal-row">
+            <span>Subtotal</span>
+            <strong>{{ subtotal() | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}</strong>
+          </div>
+          <p>Taxes and service charges are calculated when you place your order.</p>
+        </div>
+      }
+
+      <div class="cart-footer">
+        <span><span class="status-dot"></span> Dine-in · Table 08</span>
+        <span>Made fresh to order</span>
+      </div>
+    </aside>
+  </main>
+
+  @if (cartCount() > 0) {
+    @if (mobileCartOpen()) {
+      <aside class="mobile-cart-sheet" aria-label="Your order">
+        <div class="mobile-sheet-heading">
+          <h2>Your order</h2>
+          <button type="button" aria-label="Close cart" (click)="toggleMobileCart()">×</button>
+        </div>
+        @for (line of cartItems(); track line.item.id) {
+          <div class="mobile-cart-line">
+            <span
+              >{{ line.item.name }} <small>× {{ line.quantity }}</small></span
+            >
+            <strong>{{
+              line.item.price * line.quantity | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+            }}</strong>
+          </div>
+        }
+        <div class="mobile-subtotal">
+          <span>Subtotal</span>
+          <strong>{{ subtotal() | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}</strong>
+        </div>
+      </aside>
+    }
+    <button
+      type="button"
+      class="mobile-cart-bar"
+      [attr.aria-expanded]="mobileCartOpen()"
+      (click)="toggleMobileCart()"
+    >
+      <span class="mobile-cart-count">{{ cartCount() }}</span>
+      <span>{{ mobileCartOpen() ? 'Close order' : 'View your order' }}</span>
+      <strong>{{ subtotal() | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}</strong>
+    </button>
+  }
+</div>

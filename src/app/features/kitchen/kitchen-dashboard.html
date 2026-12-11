@@ -1,0 +1,115 @@
+<div class="kitchen-page">
+  <header class="kitchen-topbar">
+    <a class="kitchen-brand" routerLink="/kitchen" aria-label="Saffron Table kitchen home">
+      <span class="kitchen-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M5 10h14l-1 10H6L5 10Z" />
+          <path d="M8 10c0-3 1.4-5 4-5s4 2 4 5M9 3l1 2m5-2-1 2" />
+        </svg>
+      </span>
+      <span class="kitchen-brand-name">saffron<span>table</span></span>
+      <span class="brand-divider"></span>
+      <span class="brand-section">KITCHEN</span>
+    </a>
+    <span class="demo-badge"><span></span> SAMPLE ORDERS</span>
+  </header>
+
+  <main class="kitchen-shell">
+    <section class="kitchen-heading">
+      <div>
+        <p class="eyebrow">BACK OF HOUSE</p>
+        <h1>Kitchen orders</h1>
+        <p class="heading-copy">Every order, organized by table and ready for the kitchen.</p>
+      </div>
+      <div class="queue-count">
+        <span class="queue-count-icon" aria-hidden="true">▤</span>
+        <span
+          ><strong>{{ orders().length }}</strong> active tickets</span
+        >
+      </div>
+    </section>
+
+    <section class="order-filters" aria-label="Filter orders by status">
+      <div class="filter-tabs" role="group" aria-label="Order status">
+        @for (filter of filters; track filter) {
+          <button
+            type="button"
+            [class.selected]="activeFilter() === filter"
+            [attr.aria-pressed]="activeFilter() === filter"
+            (click)="setFilter(filter)"
+          >
+            {{ filter === 'All' ? 'All orders' : filter }}
+            @if (filter === 'All') {
+              <span>{{ orders().length }}</span>
+            } @else if (filter === 'New') {
+              <span>{{ newCount() }}</span>
+            } @else if (filter === 'Preparing') {
+              <span>{{ preparingCount() }}</span>
+            } @else {
+              <span>{{ readyCount() }}</span>
+            }
+          </button>
+        }
+      </div>
+      <span class="queue-note">Sorted by time received</span>
+    </section>
+
+    @if (visibleOrders().length > 0) {
+      <section class="ticket-grid" aria-label="Orders by table">
+        @for (order of visibleOrders(); track order.number) {
+          <article class="ticket-card">
+            <header class="ticket-header">
+              <div>
+                <p class="eyebrow">TABLE</p>
+                <h2>{{ order.tableNumber }}</h2>
+              </div>
+              <span class="ticket-status" [class]="statusClass(order.status)">
+                <span></span>{{ order.status }}
+              </span>
+            </header>
+
+            <div class="ticket-meta">
+              <span>Order #{{ order.number }}</span>
+              <span class="received-time" [class.is-waiting]="order.elapsedMinutes >= 15">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" />
+                  <path d="M10 6v4l2.5 1.5" />
+                </svg>
+                {{ order.elapsedMinutes }} min ago
+              </span>
+            </div>
+
+            <div class="ticket-items">
+              <div class="ticket-items-heading">
+                <h3>Items to prepare</h3>
+                <span>{{ order.items.length }} items</span>
+              </div>
+              @for (item of order.items; track item.name) {
+                <div class="ticket-item">
+                  <span class="item-quantity">{{ item.quantity }}×</span>
+                  <span class="item-name">{{ item.name }}</span>
+                </div>
+              }
+            </div>
+
+            <footer class="ticket-footer">
+              <span>{{ order.guestCount }} guests</span>
+              <span>Table {{ order.tableNumber }} · #{{ order.number }}</span>
+            </footer>
+          </article>
+        }
+      </section>
+    } @else {
+      <section class="empty-queue">
+        <span aria-hidden="true">✓</span>
+        <h2>No {{ activeFilter() === 'All' ? '' : activeFilter().toLowerCase() }} orders</h2>
+        <p>There are no tickets in this status right now.</p>
+      </section>
+    }
+
+    <p class="sample-note">
+      <span aria-hidden="true">ⓘ</span>
+      Sample order data only. This board is not connected to live customer orders.
+    </p>
+  </main>
+</div>
